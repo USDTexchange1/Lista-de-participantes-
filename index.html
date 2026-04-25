@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contabilidad Sorteo Día de las Madres</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Montserrat:wght@400;700&display=swap');
+
+body {
+  font-family: 'Montserrat', sans-serif;
+  background: linear-gradient(135deg, #ffe6f0, #ffd6e8);
+  margin: 0;
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  font-family: 'Pacifico', cursive;
+  font-size: 2.5em;
+  color: #ff2d95;
+  margin-bottom: 20px;
+}
+
+.input-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+input {
+  padding: 10px;
+  font-size: 1em;
+  border-radius: 12px;
+  border: 2px solid #ff2d95;
+}
+
+input[type=number] {
+  width: 120px;
+  text-align: center;
+}
+
+button, .action-btn {
+  background-color: #ff69b4;
+  color: white;
+  border: 2px solid #ff2d95;
+  border-radius: 12px;
+  padding: 10px 20px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+button:hover, .action-btn:hover {
+  background-color: #ff2d95;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+}
+
+th, td {
+  padding: 12px;
+  text-align: center;
+  border: 1px solid #ff69b4;
+}
+
+th {
+  background: #ffb6c1;
+  color: #fff;
+}
+
+td {
+  background: #fff0f5;
+  color: #333;
+  transition: background 0.3s;
+}
+
+td:hover {
+  background: #ffe6f0;
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease;
+}
+
+.fade-out {
+  animation: fadeOut 0.5s ease forwards;
+}
+
+@keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+@keyframes fadeOut { from {opacity:1;} to {opacity:0;} }
+
+.summary-total {
+  text-align: right;
+  font-weight: bold;
+  font-size: 1.2em;
+  margin-top: 10px;
+  color: #ff2d95;
+}
+
+/* Floating messages */
+.message {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background-color: #ff69b4;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: bold;
+  animation: floatMsg 3s ease forwards;
+  z-index: 1000;
+}
+
+@keyframes floatMsg {
+  0% {opacity:0; transform: translateY(-20px);}
+  10% {opacity:1; transform: translateY(0);}
+  90% {opacity:1;}
+  100% {opacity:0; transform: translateY(-20px);}
+}
+
+/* Confetti */
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  animation: confettiFall 1.5s linear forwards;
+}
+
+@keyframes confettiFall {
+  0% {transform: translateY(0) rotate(0deg);}
+  100% {transform: translateY(100vh) rotate(360deg); opacity:0;}
+}
+</style>
+</head>
+<body>
+
+<h1>💖 Contabilidad Sorteo Día de las Madres 💖</h1>
+
+<div class="input-group">
+  <input type="text" id="nombre" placeholder="Nombre completo 🌸">
+  <input type="number" id="cantidad" placeholder="Cantidad de números 🎟️" min="1">
+  <input type="text" id="monto" placeholder="Monto 💵" readonly>
+</div>
+
+<div style="text-align:center; margin-bottom:10px;">
+  <button onclick="agregarPersona()">Agregar Persona ➕</button>
+  <button class="action-btn" onclick="limpiarTodo()">Limpiar Todo 🧹</button>
+  <input type="text" id="searchInput" placeholder="Buscar participante 🔍" oninput="filtrarTabla()">
+  <button class="action-btn" onclick="exportCSV()">Exportar CSV 📄</button>
+</div>
+
+<div class="table-container">
+<table id="listaPersonas">
+  <thead>
+    <tr>
+      <th>Nombre 🌷</th>
+      <th>Cantidad de Números 🎟️</th>
+      <th>Monto ($) 💖</th>
+      <th>Acción ❌</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+</div>
+
+<div class="summary-total" id="totalRecaudado">Total recaudado: $0 💰</div>
+
+<script>
+const pricePerNumber = 150;
+let personas = JSON.parse(localStorage.getItem('personas')) || [];
+const tbody = document.querySelector('#listaPersonas tbody');
+
+function guardarLocalStorage() {
+  localStorage.setItem('personas', JSON.stringify(personas));
+}
+
+function actualizarTotal() {
+  const total = personas.reduce((sum, p) => sum + p.monto, 0);
+  document.getElementById('totalRecaudado').innerText = `Total recaudado: $${total} 💰`;
+}
+
+function mostrarPersonas(filter='') {
+  tbody.innerHTML = '';
+  personas.forEach((persona, index) => {
+    if(persona.nombre.toLowerCase().includes(filter.toLowerCase())){
+      const tr = document.createElement('tr');
+      tr.classList.add('fade-in');
+      tr.innerHTML = `
+        <td>${persona.nombre}</td>
+        <td>${persona.cantidad}</td>
+        <td>${persona.monto}</td>
+        <td><button class="delete-btn" onclick="eliminarPersona(${index}, this)">Eliminar ❌</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+  });
+  actualizarTotal();
+}
+
+function mostrarMensaje(text){
+  const msg = document.createElement('div');
+  msg.className = 'message';
+  msg.innerText = text;
+  document.body.appendChild(msg);
+  setTimeout(()=> msg.remove(), 3000);
+}
+
+function eliminarPersona(index, btn){
+  const tr = btn.closest('tr');
+  tr.classList.add('fade-out');
+  setTimeout(()=>{
+    personas.splice(index,1);
+    guardarLocalStorage();
+    mostrarPersonas();
+    mostrarMensaje('❌ Participante eliminado');
+  },500);
+}
+
+document.getElementById('cantidad').addEventListener('input', () => {
+  const cantidad = parseInt(document.getElementById('cantidad').value) || 0;
+  document.getElementById('monto').value = cantidad * pricePerNumber;
+});
+
+function createConfetti(){
+  for(let i=0;i<15;i++){
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.left = Math.random()*window.innerWidth+'px';
+    confetti.style.backgroundColor = `hsl(${Math.random()*360}, 80%, 60%)`;
+    document.body.appendChild(confetti);
+    setTimeout(()=> confetti.remove(), 1500);
+  }
+}
+
+function agregarPersona(){
+  const nombre = document.getElementById('nombre').value.trim();
+  const cantidad = parseInt(document.getElementById('cantidad').value) || 0;
+  if(nombre === '' || cantidad < 1){
+    alert('Ingrese un nombre válido y al menos 1 número');
+    return;
+  }
+  const monto = cantidad * pricePerNumber;
+  personas.push({nombre, cantidad, monto});
+  guardarLocalStorage();
+  mostrarPersonas();
+  document.getElementById('nombre').value='';
+  document.getElementById('cantidad').value='';
+  document.getElementById('monto').value='';
+  mostrarMensaje('🎉 Participante agregado');
+  createConfetti();
+}
+
+function filtrarTabla(){
+  const filtro = document.getElementById('searchInput').value;
+  mostrarPersonas(filtro);
+}
+
+function limpiarTodo(){
+  if(confirm('¿Desea eliminar todos los participantes?')){
+    personas = [];
+    guardarLocalStorage();
+    mostrarPersonas();
+    mostrarMensaje('🧹 Todos los participantes eliminados');
+  }
+}
+
+function exportCSV(){
+  let csvContent = "data:text/csv;charset=utf-8,Nombre,Cantidad,Monto\n";
+  personas.forEach(p => {
+    csvContent += `${p.nombre},${p.cantidad},${p.monto}\n`;
+  });
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", "sorteo_participantes.csv");
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+mostrarPersonas();
+</script>
+</body>
+</html>
